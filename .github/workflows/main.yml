@@ -1,0 +1,50 @@
+name: Branch Conditionals
+
+on:
+  push:
+    branches: [main, 'feature/**', develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Run tests
+        run: |
+          echo "Running tests on branch: ${{ github.ref_name }}"
+          sleep 5
+          echo "Tests passed!"
+  
+  deploy-staging:
+    needs: test
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Deploy to staging
+        run: |
+          echo "Deploying to staging from develop branch"
+          sleep 5
+  
+  deploy-production:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Deploy to production
+        run: |
+          echo "Deploying to production from main branch"
+          sleep 5
+  
+  feature-info:
+    if: startsWith(github.ref, 'refs/heads/feature/')
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Feature branch info
+        run: |
+          echo "This is a feature branch: ${{ github.ref_name }}"
+          echo "No deployment will occur"
