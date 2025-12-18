@@ -1,50 +1,88 @@
-name: Branch Conditionals
+name: Event Conditionals
 
 on:
   push:
-    branches: [main, 'feature/**', develop]
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        type: choice
+        options:
+          - development
+          - staging
+          - production
 
 jobs:
-  test:
+  info:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Event information
+        run: |
+          echo "Event: ${{ github.event_name }}"
+          echo "Ref: ${{ github.ref }}"
+          echo "Actor: ${{ github.actor }}"
+  
+  build:
     runs-on: ubuntu-latest
     
     steps:
       - uses: actions/checkout@v4
       
+      - name: Build application
+        run: |
+          echo "Building application..."
+          sleep 5
+          echo "Build complete"
+  
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
       - name: Run tests
         run: |
-          echo "Running tests on branch: ${{ github.ref_name }}"
+          echo "Running tests..."
           sleep 5
-          echo "Tests passed!"
+          echo "Tests complete"
   
-  deploy-staging:
+  deploy-on-push:
     needs: test
-    if: github.ref == 'refs/heads/develop'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     
     steps:
-      - name: Deploy to staging
+      - name: Auto deploy on push
         run: |
-          echo "Deploying to staging from develop branch"
-          sleep 5
+          echo "Automatic deployment triggered by push"
+          echo "Deploying to production..."
   
-  deploy-production:
+  deploy-on-pr:
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     
     steps:
-      - name: Deploy to production
+      - name: Deploy preview
         run: |
-          echo "Deploying to production from main branch"
-          sleep 5
+          echo "Deploying PR preview environment"
+          echo "PR #${{ github.event.pull_request.number }}"
+          echo "Preview URL: https://preview-${{ github.event.pull_request.number }}.example.com"
   
-  feature-info:
-    if: startsWith(github.ref, 'refs/heads/feature/')
+  deploy-manual:
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
     
     steps:
-      - name: Feature branch info
+      - name: Manual deployment
         run: |
-          echo "This is a feature branch: ${{ github.ref_name }}"
-          echo "No deployment will occur"
+          echo "Manual deployment requested by ${{ github.actor }}"
+          echo "Deploying to: ${{ inputs.environment }}"
+          sleep 5
+          echo "Deployment complete"
